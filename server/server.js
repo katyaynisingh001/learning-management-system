@@ -26,6 +26,16 @@ app.use(cors())
 app.use(clerkMiddleware())
 
 // Routes
+app.use('/api', (req, res, next) => {
+    if (mongoose.connection.readyState !== 1) {
+        return res.status(503).json({
+            success: false,
+            message: 'Database is unavailable. Configure a valid MONGODB_URI and redeploy the server.'
+        })
+    }
+    next()
+})
+
 app.get('/', (req, res) => res.send("API Working"))
 app.get('/health', (req, res) => {
     const databaseStates = ['disconnected', 'connected', 'connecting', 'disconnecting']
