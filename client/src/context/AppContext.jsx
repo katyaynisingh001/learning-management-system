@@ -17,7 +17,7 @@ export const AppContextProvider = (props) => {
 	const navigate = useNavigate()
 
 	const {getToken} = useAuth()
-	const {user} = useUser()
+	const {user, isLoaded} = useUser()
 
 	const [allCourses, setAllCourses] = useState([])
 	const [isEducator, setIsEducator] = useState(false)
@@ -50,7 +50,7 @@ export const AppContextProvider = (props) => {
 		try{
 			const token = await getToken();
 
-			const {data} = await axios.get(backendUrl + '/api/user/data', {
+			const {data} = await axios.post(backendUrl + '/api/user/sync', {}, {
 				headers: {
 					Authorization: `Bearer ${token}`
 				}
@@ -58,6 +58,7 @@ export const AppContextProvider = (props) => {
 
 			if(data.success){
 				setUserData(data.user)
+				await fetchUserEnrolledCourses()
 			}else{
 				toast.error(data.message)
 			}
@@ -131,15 +132,16 @@ export const AppContextProvider = (props) => {
 	}, [])
 
 	useEffect(() => {
+		if (!isLoaded) return
+
 		if (user) {
 			fetchUserData()
-			fetchUserEnrolledCourses()
 		} else {
 			setIsEducator(false)
 			setUserData(null)
 			setEnrolledCourses([])
 		}
-	}, [user])
+	}, [user, isLoaded])
 
 
 	const value = {

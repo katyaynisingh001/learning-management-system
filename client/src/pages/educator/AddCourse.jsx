@@ -21,6 +21,7 @@ const AddCourse = () => {
   const [showPopup, setShowPopup] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitMessage, setSubmitMessage] = useState('')
+  const [cloudinaryUploadDenied, setCloudinaryUploadDenied] = useState(false)
   const [currentChapterId, setCurrentChapterId] = useState(null);
 
   const [lectureDetails, setLectureDetails] = useState(
@@ -97,7 +98,8 @@ const handleSubmit = async (e) => {
   if (isSubmitting) return
 
   setSubmitMessage('')
-  try{
+setCloudinaryUploadDenied(false)
+try{
     if(!image && !useProjectThumbnail){
       const message = 'Please select a thumbnail image'
       setSubmitMessage(message)
@@ -152,9 +154,11 @@ const handleSubmit = async (e) => {
     }
   }catch(error){
     const status = axios.isAxiosError(error) ? error.response?.status : undefined
+    const errorCode = axios.isAxiosError(error) ? error.response?.data?.code : undefined
     const message = (axios.isAxiosError(error) ? error.response?.data?.message : undefined)
       || (error instanceof Error ? error.message : undefined)
       || 'Unable to add course.'
+    setCloudinaryUploadDenied(errorCode === 'CLOUDINARY_UPLOAD_FORBIDDEN')
     console.error(`Failed to add course${status ? ` (HTTP ${status})` : ''}: ${message}`)
     setSubmitMessage(message)
     toast.error(message)
@@ -204,6 +208,7 @@ const handleSubmit = async (e) => {
                 <input type="file" id="thumbnailImage" onChange={e => {
                   setImage(e.target.files[0] || null)
                   setUseProjectThumbnail(false)
+                  setCloudinaryUploadDenied(false)
                 }} accept='image/*' hidden />
                 {image && <img className='max-h-10' src={URL.createObjectURL(image)} alt="" />}
               </label>
@@ -215,6 +220,7 @@ const handleSubmit = async (e) => {
               checked={useProjectThumbnail}
               onChange={e => {
                 setUseProjectThumbnail(e.target.checked)
+                setCloudinaryUploadDenied(false)
                 if (e.target.checked) setImage(null)
               }}
             />
@@ -316,6 +322,19 @@ const handleSubmit = async (e) => {
             {isSubmitting ? 'ADDING...' : 'ADD'}
           </button>
           {submitMessage && <p role='status'>{submitMessage}</p>}
+          {cloudinaryUploadDenied && (
+            <button
+              type='button'
+              className='text-left text-blue-600 underline'
+              onClick={() => {
+                setImage(null)
+                setUseProjectThumbnail(true)
+                setCloudinaryUploadDenied(false)
+              }}
+            >
+              Retry with the existing course thumbnail
+            </button>
+          )}
         </div>
       </form>
     </div>

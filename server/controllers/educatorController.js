@@ -82,10 +82,11 @@ export const addNewCourse = async (req, res) => {
                     message: uploadErrorMessage
                 })
                 const message = uploadErrorCode === 403
-                    ? 'Cloudinary denied the thumbnail upload (403). Use the existing project thumbnail or verify the Cloudinary account upload permissions.'
+                    ? 'Cloudinary denied the thumbnail upload (403). Verify the account upload permissions and that the cloud name, API key, and API secret belong to the same Cloudinary account, or retry using the existing project thumbnail.'
                     : `Thumbnail upload failed: ${uploadErrorMessage}`
                 return res.status(502).json({
                     success: false,
+                    ...(uploadErrorCode === 403 && { code: 'CLOUDINARY_UPLOAD_FORBIDDEN' }),
                     message
                 })
             }
