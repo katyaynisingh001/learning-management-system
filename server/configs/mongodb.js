@@ -1,13 +1,24 @@
 import mongoose from "mongoose";
-import dns from "dns";
 
-dns.setServers(["8.8.8.8", "1.1.1.1"]);
-
-//Connect to MongoDB database
-
+// Connect to the MongoDB database.
 const connectDB = async () => {
-    mongoose.connection.on('connected', () => console.log('Database Connected successfully'))
+    const mongoUri = process.env.MONGODB_URI?.trim();
 
-        await mongoose.connect(`${process.env.MONGODB_URI}/lms`)
+    if (!mongoUri) {
+        throw new Error('MONGODB_URI is not configured in server/.env');
     }
-    export default connectDB
+
+    mongoose.connection.on('connected', () => console.log('Database connected successfully'));
+    mongoose.connection.on('disconnected', () => console.warn('Database disconnected'));
+    mongoose.connection.on('error', (error) => console.error('Database connection error:', error.message));
+
+    const protocolIndex = mongoUri.indexOf('://');
+    const pathStart = mongoUri.indexOf('/', protocolIndex + 3);
+    const connectionUri = pathStart === -1
+        ? `${mongoUri}/lms`
+        : mongoUri;
+
+    await mongoose.connect(connectionUri, { serverSelectionTimeoutMS: 10000 });
+};
+
+export default connectDB;
